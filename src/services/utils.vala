@@ -8,6 +8,7 @@ namespace Topbar {
     private const string apps_relative_path = ".config/rofi/launcher.sh";
     private const string power_menu_relative_path = ".config/rofi/powermenu.sh";
     private const string bluetooth_menu_path = "scripts/bluetooth.sh";
+    private const string screenshot_path = "scripts/screenshot.sh";
     private static IconTheme icon_theme;
 
     public static string get_full_path (string relative_path) {
@@ -75,6 +76,10 @@ namespace Topbar {
 
     public static void launch_bluetooth_menu () {
       Utils.run_script_async ({ Utils.get_full_path (bluetooth_menu_path) });
+    }
+
+    public static void launch_screenshot () {
+      Utils.run_script_async ({ Utils.get_full_path (screenshot_path) });
     }
 
     public static void launch_power_menu () {

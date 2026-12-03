@@ -123,8 +123,6 @@ $icon: $mauve;
     box-shadow: 0 4px 12px rgba($crust, 0.5);
   }
 
-  // Tool menus share the tray menu's palette and row styling.
-  .toolmenu,
   .traymenu {
     font-family: sans-serif;
     font-size: 13px;
@@ -138,7 +136,7 @@ $icon: $mauve;
       letter-spacing: 0;
     }
 
-    &.traymenu > contents {
+    & > contents {
       margin-right: 12px;
     }
     & > contents,
