@@ -68,20 +68,26 @@ namespace Topbar {
   // -------------- Tools ----------------
   private class Tools : Box {
 
+    private const string icon_collapsed = "topbar-tools-filled-symbolic";
+    private const string icon_expanded = "topbar-tools-symbolic";
+
     private Revealer revealer;
 
     public Tools () {
       set_css_classes ({ "bar-section", "tools" });
-      var btn = new Button () {
-        css_classes = { "tool-button" }, tooltip_text = "Click to show / hide tools"
+      var btn = new ToggleButton () {
+        css_classes = { "tool-button", "tools-toggle" }, tooltip_text = "Show tools"
       };
       btn.set_cursor_from_name ("pointer");
-      btn.child = new Image.from_icon_name ("topbar-tools-symbolic");
+      var icon = new Image.from_icon_name (icon_collapsed);
+      btn.child = icon;
 
-      btn.clicked.connect (() => {
-        if (revealer == null)set_revealer ();
-        revealer.reveal_child = !revealer.reveal_child;
-        this.spacing = revealer.reveal_child ? 8 : 0;
+      unowned ToggleButton toggle = btn;
+      btn.toggled.connect (() => {
+        if (toggle.active && revealer == null)set_revealer ();
+        revealer.reveal_child = toggle.active;
+        toggle.tooltip_text = toggle.active ? "Hide tools" : "Show tools";
+        icon.set_from_icon_name (toggle.active ? icon_expanded : icon_collapsed);
       });
 
       append (btn);
@@ -89,6 +95,9 @@ namespace Topbar {
 
     private void set_revealer () {
       var revealer_child = new Box (Orientation.HORIZONTAL, 8);
+      var divider = new Separator (Orientation.VERTICAL) { valign = Align.CENTER };
+      divider.add_css_class ("tools-divider");
+      revealer_child.append (divider);
       revealer_child.append (new ScreenRec ());
       revealer_child.append (new Screenshot ());
       revealer_child.append (new ColorPicker ());

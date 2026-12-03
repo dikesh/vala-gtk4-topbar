@@ -2,6 +2,7 @@ $base: #1e1e2e;
 $mantle: #181825;
 $crust: #11111b;
 $text: #cdd6f4;
+$subtext0: #a6adc8;
 $surface0: #313244;
 $surface1: #45475a;
 $surface2: #585b70;
@@ -68,6 +69,17 @@ $icon: $mauve;
       &:hover {
         background: rgba($text, 0.1);
       }
+    }
+
+    .tools-toggle:checked image {
+      color: $subtext0;
+    }
+
+    .tools-divider {
+      background: $surface2;
+      min-width: 1px;
+      min-height: 12px;
+      margin-left: 7px;
     }
   }
 
