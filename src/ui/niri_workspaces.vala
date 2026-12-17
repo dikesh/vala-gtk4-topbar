@@ -180,14 +180,6 @@ namespace Topbar {
         // Re-seed once the connector becomes available (see note above).
         monitor.notify["connector"].connect (on_workspaces_changed);
 
-        destroy.connect (() => {
-          niri.workspaces_changed.disconnect (on_workspaces_changed);
-          niri.workspace_focus_changed.disconnect (on_workspace_focus_changed);
-          niri.windows_changed.disconnect (on_windows_changed);
-          niri.window_closed.disconnect (on_window_closed);
-          monitor.notify["connector"].disconnect (on_workspaces_changed);
-        });
-
         // Add Long Press gesture
         var gesture = new GestureLongPress ();
         gesture.pressed.connect (() => niri.toggle_overview ());
@@ -203,7 +195,20 @@ namespace Topbar {
       }
     }
 
+    public override void unroot () {
+      if (niri != null) {
+        niri.workspaces_changed.disconnect (on_workspaces_changed);
+        niri.workspace_focus_changed.disconnect (on_workspace_focus_changed);
+        niri.windows_changed.disconnect (on_windows_changed);
+        niri.window_closed.disconnect (on_window_closed);
+        niri = null;
+      }
+      monitor.notify["connector"].disconnect (on_workspaces_changed);
+      base.unroot ();
+    }
+
     private void on_workspaces_changed () {
+
       // Get workspaces
       var ws_li = new ArrayList<NiriWorkspace> ();
 

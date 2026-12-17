@@ -272,6 +272,12 @@ namespace Topbar {
       }
     }
 
+    public override void unroot () {
+      tray.item_added.disconnect (on_item_added);
+      tray.item_removed.disconnect (on_item_removed);
+      base.unroot ();
+    }
+
     private void update_visibility () {
       bool has_items = widgets.size > 0;
       visible = has_items;

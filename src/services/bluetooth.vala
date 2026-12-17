@@ -93,8 +93,10 @@ namespace Topbar {
         powered = value.get_boolean ();
 
         if (powered)yield set_connected_devices ();
+        else devices.clear ();
 
         updated ();
+
       } catch (Error e) {
         warning ("Bluetooth refresh failed: %s", e.message);
       }

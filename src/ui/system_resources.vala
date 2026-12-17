@@ -4,39 +4,59 @@ namespace Topbar {
 
   // --------------- CPU --------------------------
   private class CPU : Box {
+    private CPUService cpu;
+    private ulong handler_id = 0;
 
     public CPU () {
       Object (spacing: 4);
       set_css_classes ({ "system-resource-widget" });
 
-      var cpu = CPUService.get_default ();
+      cpu = CPUService.get_default ();
 
       var cpu_usage = new Label (cpu.avg_cpu);
-      cpu.updated.connect (() => { cpu_usage.label = cpu.avg_cpu; });
+      handler_id = cpu.updated.connect (() => { cpu_usage.label = cpu.avg_cpu; });
 
       append (new Image.from_icon_name ("topbar-cpu-symbolic"));
       append (cpu_usage);
+    }
+
+    public override void unroot () {
+      if (handler_id != 0) {
+        cpu.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
     }
   }
 
   // --------------- Memory --------------------------
   private class RAM : Box {
+    private MemoryService memory;
+    private ulong handler_id = 0;
 
     public RAM () {
       Object (spacing: 4);
       set_css_classes ({ "system-resource-widget" });
 
-      var memory = MemoryService.get_default ();
+      memory = MemoryService.get_default ();
       set_tooltip_text (get_tooltip (memory));
 
       var mem_usage = new Label (memory.used_gi);
-      memory.updated.connect (() => {
+      handler_id = memory.updated.connect (() => {
         mem_usage.label = memory.used_gi;
         set_tooltip_text (get_tooltip (memory));
       });
 
       append (new Image.from_icon_name ("topbar-memory-symbolic"));
       append (mem_usage);
+    }
+
+    public override void unroot () {
+      if (handler_id != 0) {
+        memory.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
     }
 
     private string get_tooltip (MemoryService memory) {
@@ -46,35 +66,47 @@ namespace Topbar {
 
   // --------------- Temperature --------------------------
   private class Temperature : Box {
+    private TemperatureService cpu_temp;
+    private ulong handler_id = 0;
 
     public Temperature () {
       Object (spacing: 4);
       set_css_classes ({ "system-resource-widget" });
 
-      var cpu_temp = TemperatureService.get_default ();
+      cpu_temp = TemperatureService.get_default ();
 
       var cpu_temp_widget = new Label ("%d°C".printf ((int) cpu_temp.temp_c));
-      cpu_temp.updated.connect (() => {
+      handler_id = cpu_temp.updated.connect (() => {
         cpu_temp_widget.label = "%d°C".printf ((int) cpu_temp.temp_c);
       });
 
       append (new Image.from_icon_name ("topbar-temperature-symbolic"));
       append (cpu_temp_widget);
     }
+
+    public override void unroot () {
+      if (handler_id != 0) {
+        cpu_temp.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
+    }
   }
 
   // --------------- Disk Usage --------------------------
   private class DiskUsage : Box {
+    private DiskService disk_service;
+    private ulong handler_id = 0;
 
     public DiskUsage () {
       Object (spacing: 4);
       set_css_classes ({ "system-resource-widget" });
 
-      var disk_service = DiskService.get_default ();
+      disk_service = DiskService.get_default ();
       set_tooltip_text (get_tooltip (disk_service));
 
       var root_usage = new Label (disk_service.available_gi);
-      disk_service.updated.connect (() => {
+      handler_id = disk_service.updated.connect (() => {
         root_usage.label = disk_service.available_gi;
         set_tooltip_text (get_tooltip (disk_service));
       });
@@ -82,6 +114,15 @@ namespace Topbar {
       append (new Image.from_icon_name ("topbar-disk-symbolic"));
       append (root_usage);
     }
+
+    public override void unroot () {
+      if (handler_id != 0) {
+        disk_service.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
+    }
+
 
     private string get_tooltip (DiskService disk_service) {
       return "%s used out of %s".printf (disk_service.used_gi, disk_service.total_gi);

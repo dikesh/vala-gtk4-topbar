@@ -8,6 +8,7 @@ namespace Topbar {
 
     // Monitor → Bar mapping
     private HashMap<Monitor, Bar> bars;
+    private HashMap<Monitor, ulong> geo_handlers;
 
     // Monitor list reference (so signal stays valid)
     private ListModel ? monitor_list;
@@ -19,6 +20,7 @@ namespace Topbar {
     protected override void startup () {
       base.startup ();
       bars = new HashMap<Monitor, Bar>();
+      geo_handlers = new HashMap<Monitor, ulong>();
 
       // Initialize services early
       VolumeOSDIpc.get_default ();
@@ -112,25 +114,40 @@ namespace Topbar {
       var bar = new Bar (this, monitor);
       bars.set (monitor, bar);
 
-      // Auto-remove from HashMap when bar destroyed Prevents stale references
-      bar.close_request.connect (() => {
-        if (bars.has_key (monitor)) {
-          bars.unset (monitor);
-          debug ("Auto-removed bar for monitor %p", monitor);
-        }
-        return false; // allow closing
-      });
-
       // Detect monitor geometry changes
-      monitor.notify["geometry"].connect (() => {
+      var geo_handler_id = monitor.notify["geometry"].connect (() => {
         if (bars.has_key (monitor)) {
           var existing_bar = bars.get (monitor);
           if (existing_bar != null)existing_bar.queue_allocate ();
         }
       });
+      geo_handlers.set (monitor, geo_handler_id);
+
+      // Clean up if closed externally
+      bar.close_request.connect (() => {
+        detach_monitor (monitor, bar);
+        return false; // allow closing
+      });
 
       bar.present ();
       debug ("Created bar for monitor %p", monitor);
+    }
+
+    private void detach_monitor (Monitor monitor, Bar ? expected_bar = null) {
+      if (expected_bar != null && (!bars.has_key (monitor) || bars.get (monitor) != expected_bar))
+        return;
+
+      if (geo_handlers.has_key (monitor)) {
+        var handler_id = geo_handlers.get (monitor);
+        if (SignalHandler.is_connected (monitor, handler_id))
+          monitor.disconnect (handler_id);
+        geo_handlers.unset (monitor);
+      }
+
+      if (bars.has_key (monitor)) {
+        bars.unset (monitor);
+        debug ("Auto-removed bar for monitor %p", monitor);
+      }
     }
 
     /**
@@ -140,10 +157,11 @@ namespace Topbar {
       var bar = bars.get (monitor);
       if (bar == null)return;
 
-      // destroy signal will auto-remove from HashMap
+      detach_monitor (monitor, bar);
       bar.destroy ();
       debug ("Destroyed bar for monitor %p", monitor);
     }
+
 
     /**
      * Destroy everything safely

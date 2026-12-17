@@ -53,72 +53,117 @@ namespace Topbar {
 
     public void toggle_show_utc () {
       show_utc = !show_utc;
+      update ();
     }
   }
 
   // --------------------- Time Widget --------------------------
   private class TimeWidget : Box {
+    private DateTimeService dt_service;
+    private ulong time_handler_id = 0;
 
     public TimeWidget () {
       Object (spacing: 8, tooltip_text: "Click to toggle between Local and UTC time");
 
-      var dt_service = DateTimeService.get_default ();
+      dt_service = DateTimeService.get_default ();
 
       var time_button = new Button.with_label (dt_service.current_time);
       time_button.set_cursor_from_name ("pointer");
       append (time_button);
 
-      dt_service.time_updated.connect (time => time_button.set_label (time));
+      time_handler_id = dt_service.time_updated.connect (time => time_button.set_label (time));
       time_button.clicked.connect (dt_service.toggle_show_utc);
+    }
+
+    public override void unroot () {
+      if (time_handler_id != 0) {
+        dt_service.disconnect (time_handler_id);
+        time_handler_id = 0;
+      }
+      base.unroot ();
     }
   }
 
   // --------------------- Date Widget --------------------------
   private class DateWidget : Box {
 
-    private Popover calendar_popover;
+    private DateTimeService dt_service;
+    private ulong date_handler_id = 0;
+    private Popover ? calendar_popover = null;
+    private Gtk.Window ? keyboard_window = null;
+    private GtkLayerShell.KeyboardMode previous_keyboard_mode = GtkLayerShell.KeyboardMode.NONE;
 
     public DateWidget () {
       Object (spacing: 8, tooltip_text: "Click to show / hide calendar");
 
       // Add children
-      var dt_service = DateTimeService.get_default ();
+      dt_service = DateTimeService.get_default ();
 
       var date_button = new Button.with_label (dt_service.current_date);
       date_button.set_cursor_from_name ("pointer");
       append (date_button);
 
       // Update date button label
-      dt_service.date_updated.connect (date => date_button.set_label (date));
+      date_handler_id = dt_service.date_updated.connect (date => date_button.set_label (date));
 
       // Show / Hide Popover
       date_button.clicked.connect (() => {
-        if (calendar_popover == null)set_calendar_popover ();
-        calendar_popover.popup ();
+        if (calendar_popover != null) {
+          dismiss_calendar ();
+          return;
+        }
+        show_calendar ();
       });
     }
 
-    private void set_calendar_popover () {
-      // Calendar
+    public override void unroot () {
+      if (date_handler_id != 0) {
+        dt_service.disconnect (date_handler_id);
+        date_handler_id = 0;
+      }
+      dismiss_calendar ();
+      base.unroot ();
+    }
+
+    private void show_calendar () {
       var calendar = new Calendar () {
         height_request = 450, width_request = 450, css_classes = { "calendar-container" }
       };
 
-      // Create popover
       calendar_popover = new Popover () {
         has_arrow = false, autohide = true, focusable = true
       };
       calendar_popover.set_child (calendar);
-      calendar_popover.set_offset (-60, 30);
+      calendar_popover.set_position (PositionType.BOTTOM);
+      calendar_popover.set_offset (0, 12);
       calendar_popover.set_parent (this);
 
-      // Destroy popover when hidden
-      calendar_popover.hide.connect (() => {
-        calendar_popover.unparent ();
-        calendar_popover = null;
-      });
+      var window = get_root () as Gtk.Window;
+      if (window != null && GtkLayerShell.is_layer_window (window)) {
+        keyboard_window = window;
+        previous_keyboard_mode = GtkLayerShell.get_keyboard_mode (window);
+        GtkLayerShell.set_keyboard_mode (window, GtkLayerShell.KeyboardMode.ON_DEMAND);
+      }
+
+      calendar_popover.closed.connect (dismiss_calendar);
+      calendar_popover.popup ();
+    }
+
+    private void dismiss_calendar () {
+      var old_popover = calendar_popover;
+      calendar_popover = null;
+      if (old_popover != null) {
+        old_popover.closed.disconnect (dismiss_calendar);
+        old_popover.popdown ();
+        old_popover.unparent ();
+      }
+      if (keyboard_window != null) {
+        GtkLayerShell.set_keyboard_mode (keyboard_window, previous_keyboard_mode);
+        keyboard_window = null;
+      }
     }
   }
+
 
   public class BarCenter : Box {
 

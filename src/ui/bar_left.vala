@@ -32,12 +32,15 @@ namespace Topbar {
     const string icon_recording_on = "topbar-record-desktop-indicator-recording-symbolic";
     const string icon_recording_off = "topbar-record-desktop-indicator-symbolic";
 
+    private ScreenRecordService rec_service;
+    private ulong toggled_handler_id = 0;
+
     public ScreenRec () {
       set_css_classes ({ "tool-button" });
       set_cursor_from_name ("pointer");
       set_tooltip_text ("Screen Recorder");
       // Get recording service
-      var rec_service = ScreenRecordService.get_default ();
+      rec_service = ScreenRecordService.get_default ();
 
       // Seed from current state; recording_toggled only fires on change.
       var recording_icon = new Image.from_icon_name (
@@ -47,11 +50,20 @@ namespace Topbar {
       // Toggle on click
       clicked.connect (rec_service.toggle_recording);
 
-      rec_service.recording_toggled.connect ((is_recording) => {
+      toggled_handler_id = rec_service.recording_toggled.connect ((is_recording) => {
         recording_icon.set_from_icon_name (is_recording ? icon_recording_on : icon_recording_off);
       });
     }
+
+    public override void unroot () {
+      if (toggled_handler_id != 0) {
+        rec_service.disconnect (toggled_handler_id);
+        toggled_handler_id = 0;
+      }
+      base.unroot ();
+    }
   }
+
 
   // -------------- Screenshot ----------------
   private class Screenshot : Button {

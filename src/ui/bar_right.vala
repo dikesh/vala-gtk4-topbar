@@ -12,14 +12,16 @@ namespace Topbar {
   }
 
   private class Bluetooth : Box {
+    private BluetoothService bt;
+    private ulong handler_id = 0;
 
-    public class Bluetooth () {
+    public Bluetooth () {
       set_tooltip_text ("Left click to open launcher\nRight click to toggle power");
       set_css_classes ({ "bar-section", "bluetooth" });
       set_cursor_from_name ("pointer");
 
-      var bt = BluetoothService.get_default ();
-      bt.updated.connect (() => render (bt));
+      bt = BluetoothService.get_default ();
+      handler_id = bt.updated.connect (() => render (bt));
       render (bt);
 
       var click = new GestureClick ();
@@ -32,6 +34,14 @@ namespace Topbar {
       add_controller (click);
     }
 
+    public override void unroot () {
+      if (handler_id != 0) {
+        bt.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
+    }
+
     private void render (BluetoothService bt) {
       remove_all_children ();
       if (!bt.powered)append (new BtDeviceBox ("", "topbar-bluetooth-disabled-symbolic"));
@@ -41,7 +51,7 @@ namespace Topbar {
           append (new BtDeviceBox (device.name, "topbar-bluetooth-connected-symbolic"));
         }
       }
-      spacing = bt.devices.size == 0 ? 0 : 4;
+      spacing = (!bt.powered || bt.devices.size == 0) ? 0 : 4;
     }
 
     private void remove_all_children () {
@@ -55,14 +65,17 @@ namespace Topbar {
 
   private class Volume : Box {
 
+    private VolumeService volume;
+    private ulong speaker_handler_id = 0;
+    private ulong mic_handler_id = 0;
     private Image mic_icon;
     private Box mic_box;
 
-    public class Volume () {
+    public Volume () {
       Object (spacing: 4);
       set_css_classes ({ "bar-section", "volume" });
 
-      var volume = VolumeService.get_default ();
+      volume = VolumeService.get_default ();
 
       // Speaker control
       var speaker_box = new Box (Orientation.HORIZONTAL, 4) {
@@ -76,7 +89,7 @@ namespace Topbar {
       speaker_box.append (icon);
       speaker_box.append (label);
 
-      volume.updated.connect ((level, icon_name) => {
+      speaker_handler_id = volume.updated.connect ((level, icon_name) => {
         icon.icon_name = "topbar-" + icon_name;
         label.label = @"$(level)%";
       });
@@ -108,7 +121,7 @@ namespace Topbar {
       mic_box.append (mic_icon);
 
       update_mic (volume.mic_level, volume.mic_is_muted, volume.mic_icon_name);
-      volume.mic_updated.connect (update_mic);
+      mic_handler_id = volume.mic_updated.connect (update_mic);
 
       var mic_click = new GestureClick ();
       mic_click.set_button (BUTTON_PRIMARY);
@@ -129,6 +142,18 @@ namespace Topbar {
       append (mic_box);
     }
 
+    public override void unroot () {
+      if (speaker_handler_id != 0) {
+        volume.disconnect (speaker_handler_id);
+        speaker_handler_id = 0;
+      }
+      if (mic_handler_id != 0) {
+        volume.disconnect (mic_handler_id);
+        mic_handler_id = 0;
+      }
+      base.unroot ();
+    }
+
     private void update_mic (int level, bool is_muted, string icon_name) {
       mic_icon.icon_name = "topbar-" + icon_name;
       if (is_muted)mic_box.add_css_class ("muted");
@@ -139,8 +164,9 @@ namespace Topbar {
     }
   }
 
-
   private class Wifi : Box {
+    private WifiService wifi;
+    private ulong handler_id = 0;
     Image icon;
     Label label;
 
@@ -149,7 +175,7 @@ namespace Topbar {
       set_css_classes ({ "bar-section", "network" });
       set_cursor_from_name ("pointer");
 
-      var wifi = WifiService.get_default ();
+      wifi = WifiService.get_default ();
 
       icon = new Image.from_icon_name ("topbar-" + wifi.icon_name);
       label = new Label (wifi.ssid);
@@ -157,7 +183,7 @@ namespace Topbar {
       append (icon);
       append (label);
 
-      wifi.updated.connect (() => {
+      handler_id = wifi.updated.connect (() => {
         icon.icon_name = "topbar-" + wifi.icon_name;
         label.label = wifi.ssid;
       });
@@ -166,10 +192,20 @@ namespace Topbar {
       click_gesture.pressed.connect (Utils.launch_wifi_menu);
       add_controller (click_gesture);
     }
+
+    public override void unroot () {
+      if (handler_id != 0) {
+        wifi.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
+    }
   }
 
   private class Battery : Box {
 
+    private BatteryService ? battery = null;
+    private ulong handler_id = 0;
     Image icon;
     Label label;
 
@@ -184,12 +220,20 @@ namespace Topbar {
       append (label);
 
       try {
-        var battery = BatteryService.get_default ();
-        battery.updated.connect (() => update (battery));
+        battery = BatteryService.get_default ();
+        handler_id = battery.updated.connect (() => update (battery));
         update (battery);
       } catch (Error e) {
         warning ("Error: %s".printf (e.message));
       }
+    }
+
+    public override void unroot () {
+      if (battery != null && handler_id != 0) {
+        battery.disconnect (handler_id);
+        handler_id = 0;
+      }
+      base.unroot ();
     }
 
     private void update (BatteryService battery) {
@@ -197,6 +241,7 @@ namespace Topbar {
       label.set_text ("%d%%".printf (battery.percentage));
     }
   }
+
 
   private class PowerMenu : Button {
 
