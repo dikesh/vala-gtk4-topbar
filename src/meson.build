@@ -1,4 +1,5 @@
 gtk4 = dependency('gtk4')
+cairo = dependency('cairo')
 layershell = dependency('gtk4-layer-shell-0')
 gio = dependency('gio-2.0')
 gio_unix = dependency('gio-unix-2.0')
@@ -73,7 +74,9 @@ executable(
 
   dependencies: [
     gtk4,
+    cairo,
     layershell,
+
     gio,
     gio_unix,
     gee,
