@@ -22,6 +22,9 @@
     <file alias="icons/scalable/status/topbar-audio-volume-low-symbolic.svg">icons/volume-2.svg</file>
     <file alias="icons/scalable/status/topbar-audio-volume-medium-symbolic.svg">icons/volume.svg</file>
     <file alias="icons/scalable/status/topbar-audio-volume-high-symbolic.svg">icons/volume.svg</file>
+    <file alias="icons/scalable/status/topbar-microphone-symbolic.svg">icons/microphone.svg</file>
+    <file alias="icons/scalable/status/topbar-microphone-muted-symbolic.svg">icons/microphone-off.svg</file>
+
     <file alias="icons/scalable/status/topbar-network-wireless-signal-excellent-symbolic.svg">icons/wifi.svg</file>
     <file alias="icons/scalable/status/topbar-network-wireless-signal-good-symbolic.svg">icons/wifi-3.svg</file>
     <file alias="icons/scalable/status/topbar-network-wireless-signal-ok-symbolic.svg">icons/wifi-2.svg</file>

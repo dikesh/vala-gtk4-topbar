@@ -55,17 +55,26 @@ namespace Topbar {
 
   private class Volume : Box {
 
+    private Image mic_icon;
+    private Box mic_box;
+
     public class Volume () {
-      Object (spacing: 4, tooltip_text: "Scroll to change volume\nLeft Click to toggle mute");
+      Object (spacing: 4);
       set_css_classes ({ "bar-section", "volume" });
-      set_cursor_from_name ("pointer");
 
       var volume = VolumeService.get_default ();
 
+      // Speaker control
+      var speaker_box = new Box (Orientation.HORIZONTAL, 4) {
+        tooltip_text = "Scroll to change volume\nLeft Click to toggle mute"
+      };
+      speaker_box.add_css_class ("audio-control");
+      speaker_box.set_cursor_from_name ("pointer");
+
       var icon = new Image.from_icon_name ("topbar-" + volume.icon_name);
       var label = new Label (@"$(volume.level)%");
-      append (icon);
-      append (label);
+      speaker_box.append (icon);
+      speaker_box.append (label);
 
       volume.updated.connect ((level, icon_name) => {
         icon.icon_name = "topbar-" + icon_name;
@@ -73,6 +82,7 @@ namespace Topbar {
       });
 
       var click_gesture = new GestureClick ();
+      click_gesture.set_button (BUTTON_PRIMARY);
       click_gesture.pressed.connect (() => volume.toggle_volume_mute.begin ());
 
       var scroll_gesture = new EventControllerScroll (EventControllerScrollFlags.VERTICAL);
@@ -82,10 +92,53 @@ namespace Topbar {
         return true;
       });
 
-      add_controller (click_gesture);
-      add_controller (scroll_gesture);
+      speaker_box.add_controller (click_gesture);
+      speaker_box.add_controller (scroll_gesture);
+
+      // Divider
+      var divider = new Separator (Orientation.VERTICAL) { valign = Align.CENTER };
+      divider.add_css_class ("audio-divider");
+
+      // Microphone control
+      mic_box = new Box (Orientation.HORIZONTAL, 0);
+      mic_box.set_css_classes ({ "audio-control", "mic-control" });
+      mic_box.set_cursor_from_name ("pointer");
+
+      mic_icon = new Image ();
+      mic_box.append (mic_icon);
+
+      update_mic (volume.mic_level, volume.mic_is_muted, volume.mic_icon_name);
+      volume.mic_updated.connect (update_mic);
+
+      var mic_click = new GestureClick ();
+      mic_click.set_button (BUTTON_PRIMARY);
+      mic_click.pressed.connect (() => volume.toggle_mic_mute.begin ());
+
+      var mic_scroll = new EventControllerScroll (EventControllerScrollFlags.VERTICAL);
+      mic_scroll.scroll.connect ((dx, dy) => {
+        if (dy < 0)volume.update_mic_level.begin (true);
+        else if (dy > 0)volume.update_mic_level.begin (false);
+        return true;
+      });
+
+      mic_box.add_controller (mic_click);
+      mic_box.add_controller (mic_scroll);
+
+      append (speaker_box);
+      append (divider);
+      append (mic_box);
+    }
+
+    private void update_mic (int level, bool is_muted, string icon_name) {
+      mic_icon.icon_name = "topbar-" + icon_name;
+      if (is_muted)mic_box.add_css_class ("muted");
+      else mic_box.remove_css_class ("muted");
+
+      var status = is_muted ? @"Muted ($level%)" : @"$level%";
+      mic_box.tooltip_text = @"Mic: $status\nScroll to change mic volume\nLeft Click to toggle mute";
     }
   }
+
 
   private class Wifi : Box {
     Image icon;

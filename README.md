@@ -30,9 +30,9 @@ To customize the appearance, edit `assets/style.scss`, then rebuild and restart.
 - **Bluetooth** — Shows connection status and connected device name.
   - Left-click to open the Bluetooth launcher
   - Right-click to toggle power
-- **Volume** — Shows current volume level and mute state.
-  - Left-click to toggle mute
-  - Scroll to adjust volume
+- **Volume & Mic** — Shows speaker volume level and microphone mute state in a grouped pill.
+  - Left-click speaker or mic to toggle mute
+  - Scroll on speaker or mic to adjust level
 - **Wi-Fi** — Shows connected SSID and signal icon.
   - Click to open the NetworkManager text UI (`nmtui`)
 - **Battery** — Shows charge percentage and charging, plugged-in, or discharging state.
