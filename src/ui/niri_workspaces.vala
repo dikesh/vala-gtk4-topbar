@@ -142,9 +142,10 @@ namespace Topbar {
 
       var win_box = (WindowBox) get_first_child ();
       while (win_box != null) {
+        var next_win_box = (WindowBox) win_box.get_next_sibling ();
         var niri_win = niri.niri_windows.get (win_box.id);
-        if (win_box.workspace_id != niri_win.workspace_id)remove_window_box (win_box);
-        win_box = (WindowBox) win_box.get_next_sibling ();
+        if (niri_win == null || win_box.workspace_id != niri_win.workspace_id)remove_window_box (win_box);
+        win_box = next_win_box;
       }
     }
 
@@ -255,28 +256,31 @@ namespace Topbar {
         // When a window is moved to last empty workspace,
         // Niri does not fire WorkspaceActivated event.
         // Instead it fires WorkspacesChanged event as it adds new workspace after the last one.
-        if (ws_box != null && niri_ws != null)ws_box.is_focused = niri_ws.is_focused;
+        if (ws_box != null && niri_ws != null) {
+          ws_box.is_focused = niri_ws.is_focused;
+          ws_box.is_active = niri_ws.is_active;
+        }
 
         // Update next box as current
         ws_box = next_ws_box;
       }
     }
 
-    private void on_workspace_focus_changed (int workspace_id) {
-      // Iterate on each workspace
-      var output_has_focus = false;
+    private void on_workspace_focus_changed (int workspace_id, bool focused) {
+      // Check whether this monitor owns the activated workspace
+      var contains_workspace = false;
       var ws_box = (WorkspaceBox) get_first_child ();
       while (ws_box != null) {
-        ws_box.is_focused = ws_box.id == workspace_id;
-        if (ws_box.is_focused)output_has_focus = true;
+        if (ws_box.id == workspace_id)contains_workspace = true;
+        if (focused)ws_box.is_focused = ws_box.id == workspace_id;
         ws_box = (WorkspaceBox) ws_box.get_next_sibling ();
       }
 
-      // Update Active status
-      if (output_has_focus) {
+      // Update active status for this monitor
+      if (contains_workspace) {
         ws_box = (WorkspaceBox) get_first_child ();
         while (ws_box != null) {
-          ws_box.is_active = ws_box.is_focused;
+          ws_box.is_active = ws_box.id == workspace_id;
           ws_box = (WorkspaceBox) ws_box.get_next_sibling ();
         }
       }

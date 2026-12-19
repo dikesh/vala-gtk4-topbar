@@ -45,7 +45,7 @@ namespace Topbar {
     public HashMap<int, NiriWindow> niri_windows;
 
     public signal void workspaces_changed ();
-    public signal void workspace_focus_changed (int workspace_id);
+    public signal void workspace_focus_changed (int workspace_id, bool focused);
     public signal void windows_changed ();
     public signal void window_closed (int window_id);
     public signal void disconnected ();
@@ -147,12 +147,20 @@ namespace Topbar {
     }
 
     private void on_workspace_activated (Json.Object msg) {
-      var workspace_id = (int) msg.get_object_member ("WorkspaceActivated").get_int_member ("id");
+      var activated = msg.get_object_member ("WorkspaceActivated");
+      var workspace_id = (int) activated.get_int_member ("id");
+      var focused = activated.has_member ("focused") ? activated.get_boolean_member ("focused") : true;
 
-      foreach (var niri_ws in niri_workspaces.values)
-        niri_ws.is_focused = niri_ws.id == workspace_id;
+      var activated_ws = niri_workspaces.get (workspace_id);
+      string ? activated_output = activated_ws != null ? activated_ws.output : null;
 
-      workspace_focus_changed (workspace_id);
+      foreach (var niri_ws in niri_workspaces.values) {
+        if (focused)niri_ws.is_focused = niri_ws.id == workspace_id;
+        if (activated_output != null && niri_ws.output == activated_output)
+          niri_ws.is_active = niri_ws.id == workspace_id;
+      }
+
+      workspace_focus_changed (workspace_id, focused);
     }
 
     private void on_windows_changed (Json.Object msg) {
